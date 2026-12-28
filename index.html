@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>买入标尺生成器</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: Arial, "Microsoft YaHei", sans-serif;
+    margin: 0;
+    padding: 16px;
+    color: #222;
+    background: #f5f5f5;
+  }
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 16px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  h2 { margin: 0 0 14px 0; font-size: 20px; }
+  h3 { margin: 0 0 10px 0; font-size: 15px; }
+  .panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: flex-end;
+    padding: 12px;
+    border: 1px solid #e0e0e0;
+    background: #fafafa;
+    border-radius: 6px;
+    margin-bottom: 10px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12px; color: #666; }
+  .input-row { display: flex; gap: 4px; }
+  .field input {
+    width: 130px;
+    padding: 6px 8px;
+    font-size: 14px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+  .field select {
+    padding: 6px 4px;
+    font-size: 13px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: #fff;
+  }
+  button {
+    padding: 8px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    border: 1px solid #007bff;
+    background: #007bff;
+    color: #fff;
+    border-radius: 4px;
+  }
+  button:hover { background: #0056b3; }
+  button.secondary { background: #fff; color: #007bff; }
+  button.secondary:hover { background: #e7f1ff; }
+  button.small { padding: 4px 10px; font-size: 12px; }
+  #msg {
+    font-size: 13px;
+    margin-bottom: 8px;
+    min-height: 18px;
+    word-break: break-all;
+  }
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .save-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .save-row input {
+    flex: 1;
+    min-width: 160px;
+    padding: 8px 10px;
+    font-size: 14px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+  #svgWrap {
+    overflow-x: auto;
+    border: 1px solid #e0e0e0;
+    background: #fff;
+    padding: 8px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+  }
+  #svgWrap svg {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }
+  #tableWrap { overflow-x: auto; }
+  table {
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 13px;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid #ddd;
+    padding: 6px 8px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  th { background: #f2f2f2; }
+  .hint { font-size: 13px; color: #666; }
+  .error { color: #c00; }
+  .archive-section {
+    margin-top: 18px;
+    padding: 12px;
+    border: 1px solid #e0e0e0;
+    background: #fafafa;
+    border-radius: 6px;
+  }
+  .archive-tools {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .archive-section table { margin-top: 8px; }
+  .archive-section td { text-align: left; }
+
+  @media (max-width: 700px) {
+    body { padding: 8px; }
+    .container { padding: 12px; }
+    h2 { font-size: 18px; }
+    .panel { gap: 8px; padding: 10px; }
+    .panel .field { width: 100%; }
+    .panel .field input { width: 100%; }
+    .panel .field .input-row { width: 100%; }
+    .panel .field .input-row input { flex: 1; }
+    .panel .field .input-row select { flex: 0 0 88px; }
+    .panel > button { width: 100%; padding: 10px; }
+    .toolbar button { flex: 1; padding: 10px 8px; }
+    .save-row button { width: 100%; }
+    .archive-tools button { flex: 1; }
+    table { font-size: 12px; }
+    th, td { padding: 5px 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>买入标尺生成器</h2>
+
+  <div class="panel">
+    <div class="field">
+      <label>最高点位（可选，填了才能用跌幅%模式）</label>
+      <input id="high" type="number" value="" step="0.001" placeholder="留空则只用点位">
+    </div>
+    <div class="field">
+      <label>当前点位（可选）</label>
+      <input id="current" type="number" value="" step="0.001">
+    </div>
+    <div class="field">
+      <label>标尺上限</label>
+      <div class="input-row">
+        <input id="startValue" type="number" value="2100" step="0.001">
+        <select id="startMode">
+          <option value="point">点位</option>
+          <option value="drop">跌幅%</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>标尺下限</label>
+      <div class="input-row">
+        <input id="endValue" type="number" value="1575" step="0.001">
+        <select id="endMode">
+          <option value="point">点位</option>
+          <option value="drop">跌幅%</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>实际开始买入点位（可选，默认=上限）</label>
+      <div class="input-row">
+        <input id="actualStartValue" type="number" value="" step="0.001" placeholder="留空=上限">
+        <select id="actualStartMode">
+          <option value="point">点位</option>
+          <option value="drop">跌幅%</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>每次相对前值降 %</label>
+      <input id="stepPct" type="number" value="10" step="0.001">
+    </div>
+    <div class="field">
+      <label>每次买入金额</label>
+      <input id="amount" type="number" value="10000" step="100">
+    </div>
+    <button onclick="generate()">生成</button>
+  </div>
+
+  <div id="msg"></div>
+
+  <div class="save-row">
+    <input id="archiveName" type="text" placeholder="给这个存档起个名字（可选）">
+    <button class="secondary" onclick="saveCurrent()">保存为存档</button>
+  </div>
+
+  <div class="toolbar">
+    <button class="secondary" onclick="downloadSVG()">下载 SVG</button>
+    <button class="secondary" onclick="downloadPNG()">下载 PNG</button>
+    <button class="secondary" onclick="downloadCSV()">下载表格 CSV</button>
+  </div>
+
+  <div id="svgWrap"></div>
+  <div id="tableWrap"></div>
+
+  <div class="archive-section">
+    <h3>历史存档</h3>
+    <div class="archive-tools">
+      <button class="secondary small" onclick="exportArchives()">导出存档 JSON</button>
+      <button class="secondary small" onclick="triggerImport()">导入存档 JSON</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importArchives(event)">
+    </div>
+    <div id="archiveList"></div>
+  </div>
+</div>
+
+<script>
+var lastPoints = [];
+var lastHigh = 0;
+var STORAGE_KEY = 'buy_scale_archives_v1';
+
+function $(id) { return document.getElementById(id); }
+
+function fmtPrice(p) {
+  var s = p.toFixed(3);
+  s = s.replace(/\.?0+$/, '');
+  return s;
+}
+
+function fmtPct(p, digits) {
+  digits = digits === undefined ? 2 : digits;
+  return p.toFixed(digits);
+}
+
+function dropPct(price, high) {
+  if (!high || !isFinite(high) || high <= 0) return null;
+  return (1 - price / high) * 100;
+}
+
+function fmtDrop(price, high, digits) {
+  var d = dropPct(price, high);
+  if (d === null) return '—';
+  return '-' + d.toFixed(digits === undefined ? 2 : digits) + '%';
+}
+
+function niceStep(range, targetTicks) {
+  targetTicks = targetTicks || 10;
+  if (range <= 0) return 1;
+  var rough = range / targetTicks;
+  var pow10 = Math.pow(10, Math.floor(Math.log10(rough)));
+  var frac = rough / pow10;
+  var nice;
+  if (frac <= 1) nice = 1;
+  else if (frac <= 2) nice = 2;
+  else if (frac <= 5) nice = 5;
+  else nice = 10;
+  return nice * pow10;
+}
+
+function showError(text) {
+  var msg = $('msg');
+  msg.className = 'error';
+  msg.textContent = text;
+}
+
+function resolveValue(value, mode, high) {
+  if (mode === 'point') return value;
+  return high * (1 - value / 100);
+}
+
+function updateModeAvailability() {
+  var high = parseFloat($('high').value);
+  var hasHigh = isFinite(high) && high > 0;
+  ['startMode', 'endMode', 'actualStartMode'].forEach(function(id) {
+    var sel = $(id);
+    var dropOption = sel.querySelector('option[value="drop"]');
+    if (dropOption) {
+      dropOption.disabled = !hasHigh;
+      if (!hasHigh && sel.value === 'drop') {
+        sel.value = 'point';
+      }
+    }
+  });
+}
+
+function generate() {
+  updateModeAvailability();
+
+  var highRaw = $('high').value;
+  var high = highRaw === '' ? null : parseFloat(highRaw);
+  var hasHigh = isFinite(high) && high > 0;
+
+  var nowRaw = $('current').value;
+  var now = nowRaw === '' ? null : parseFloat(nowRaw);
+
+  var startVal = parseFloat($('startValue').value);
+  var startMode = $('startMode').value;
+  var endVal = parseFloat($('endValue').value);
+  var endMode = $('endMode').value;
+  var actualStartRaw = $('actualStartValue').value;
+  var actualStartMode = $('actualStartMode').value;
+  var stepPct = parseFloat($('stepPct').value);
+  var amount = parseFloat($('amount').value);
+
+  if (highRaw !== '' && (!isFinite(high) || high <= 0)) {
+    showError('最高点位必须为正数，或留空'); return;
+  }
+  if (!isFinite(startVal)) { showError('请填写标尺上限'); return; }
+  if (!isFinite(endVal)) { showError('请填写标尺下限'); return; }
+  if (!isFinite(stepPct) || stepPct <= 0 || stepPct >= 100) {
+    showError('每次相对前值降幅必须在 0 到 100 之间'); return;
+  }
+  if (!isFinite(amount) || amount <= 0) { showError('每次买入金额必须为正数'); return; }
+
+  if (startMode === 'drop' && !hasHigh) { showError('使用跌幅%模式前请先填写最高点位'); return; }
+  if (endMode === 'drop' && !hasHigh) { showError('使用跌幅%模式前请先填写最高点位'); return; }
+  if (actualStartMode === 'drop' && !hasHigh && actualStartRaw !== '') {
+    showError('使用跌幅%模式前请先填写最高点位'); return;
+  }
+
+  if (startMode === 'drop' && (startVal < 0 || startVal >= 100)) {
+    showError('标尺上限跌幅必须在 0 到 100 之间'); return;
+  }
+  if (endMode === 'drop' && (endVal < 0 || endVal >= 100)) {
+    showError('标尺下限跌幅必须在 0 到 100 之间'); return;
+  }
+
+  var startLimit = resolveValue(startVal, startMode, high || 0);
+  var endLimit = resolveValue(endVal, endMode, high || 0);
+
+  if (hasHigh && startLimit > high) { showError('标尺上限不能高于最高点位'); return; }
+  if (endLimit >= startLimit) { showError('标尺下限必须低于标尺上限'); return; }
+
+  var actualStart;
+  var actualStartNote = '';
+  if (actualStartRaw === '' || !isFinite(parseFloat(actualStartRaw))) {
+    actualStart = startLimit;
+  } else {
+    if (actualStartMode === 'drop') {
+      var av = parseFloat(actualStartRaw);
+      if (av < 0 || av >= 100) { showError('实际开始买入跌幅必须在 0 到 100 之间'); return; }
+    }
+    actualStart = resolveValue(parseFloat(actualStartRaw), actualStartMode, high || 0);
+    if (actualStart < endLimit - 1e-9) {
+      showError('实际开始买入点位不能低于标尺下限'); return;
+    }
+    if (actualStart > startLimit + 1e-9) {
+      actualStartNote = '实际开始买入点位高于上限，标尺已向左扩展以包含该点';
+    }
+  }
+
+  var points = [];
+  var price = actualStart;
+  var n = 1;
+  while (price >= endLimit - 1e-9 && n <= 10000) {
+    points.push({
+      n: n,
+      price: price,
+      dropPct: dropPct(price, high)
+    });
+    price = price * (1 - stepPct / 100);
+    n++;
+  }
+
+  var nextPrice = price;
+  var nextDropPct = dropPct(nextPrice, high);
+
+  var cumAmount = 0;
+  var cumShares = 0;
+  var firstPrice = points.length ? points[0].price : actualStart;
+  points.forEach(function(pt) {
+    cumAmount += amount;
+    cumShares += amount / pt.price;
+    pt.cumAmount = cumAmount;
+    pt.cumShares = cumShares;
+    pt.avgCost = cumAmount / cumShares;
+    pt.dropFromFirst = pt.n === 1 ? null : (firstPrice - pt.price) / firstPrice * 100;
+    pt.avgCostDropFromHigh = dropPct(pt.avgCost, high);
+    pt.floatingLoss = pt.n === 1 ? 0 : (pt.avgCost - pt.price) / pt.avgCost * 100;
+  });
+
+  lastPoints = points;
+  lastHigh = hasHigh ? high : 0;
+
+  var chartTop = Math.max(startLimit, actualStart);
+  drawChart(points, hasHigh ? high : null, startLimit, endLimit, actualStart, chartTop, stepPct, nextPrice, nextDropPct, now);
+  drawTable(points, hasHigh ? high : null);
+
+  var msg = $('msg');
+  msg.className = 'hint';
+  var text = '共 ' + points.length + ' 次买入';
+  text += '；标尺上限 ' + fmtPrice(startLimit);
+  if (hasHigh) text += '（' + fmtDrop(startLimit, high) + '）';
+  text += '；标尺下限 ' + fmtPrice(endLimit);
+  if (hasHigh) text += '（' + fmtDrop(endLimit, high) + '）';
+  if (Math.abs(actualStart - startLimit) > 1e-6) {
+    text += '；实际开始买入 ' + fmtPrice(actualStart);
+    if (hasHigh) text += '（' + fmtDrop(actualStart, high) + '）';
+  }
+  if (actualStartNote) text += '；' + actualStartNote;
+  if (nextPrice < endLimit) {
+    text += '；下一笔约 ' + fmtPrice(nextPrice);
+    if (hasHigh) text += '（' + fmtDrop(nextPrice, high) + '）';
+    text += '，已超下限';
+  }
+  msg.textContent = text;
+}
+
+function drawChart(points, high, startLimit, endLimit, actualStart, chartTop, stepPct, nextPrice, nextDropPct, now) {
+  var hasHigh = high !== null && isFinite(high) && high > 0;
+  var width = 1200;
+  var height = 540;
+  var margin = { left: 90, right: 90, top: 140, bottom: 150 };
+  var plotW = width - margin.left - margin.right;
+  var axisY = height - margin.bottom;
+  var chartBottom = endLimit;
+
+  function xOf(price) {
+    return margin.left + (chartTop - price) / (chartTop - chartBottom) * plotW;
+  }
+
+  var range = chartTop - chartBottom;
+  var tickStep = niceStep(range, 10);
+  var ticks = [];
+  for (var p = chartBottom; p <= chartTop + 1e-9; p += tickStep) {
+    ticks.push(p);
+  }
+  if (Math.abs(ticks[ticks.length - 1] - chartTop) > 1e-9) ticks.push(chartTop);
+  ticks.sort(function(a, b) { return a - b; });
+
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">';
+  svg += '<rect width="100%" height="100%" fill="#ffffff"/>';
+
+  var title = '买入标尺：';
+  if (hasHigh) title += '最高 ' + fmtPrice(high) + ' 点，';
+  title += '上限 ' + fmtPrice(startLimit) + ' → 下限 ' + fmtPrice(endLimit) + '，每次相对前值降 ' + stepPct + '%';
+  svg += '<text x="' + (width / 2) + '" y="30" text-anchor="middle" font-size="17" font-weight="bold" fill="#222" font-family="Arial, Microsoft YaHei, sans-serif">' + title + '</text>';
+
+  if (hasHigh) {
+    svg += '<text x="' + (width / 2) + '" y="52" text-anchor="middle" font-size="12" fill="#666" font-family="Arial, Microsoft YaHei, sans-serif">对应最高点跌幅 ' + fmtDrop(startLimit, high) + ' → ' + fmtDrop(endLimit, high) + '</text>';
+  } else {
+    svg += '<text x="' + (width / 2) + '" y="52" text-anchor="middle" font-size="12" fill="#888" font-family="Arial, Microsoft YaHei, sans-serif">未填写最高点位，仅显示点位</text>';
+  }
+
+  var xStartLimit = xOf(startLimit);
+  if (startLimit < chartTop - 1e-6) {
+    svg += '<line x1="' + xStartLimit + '" y1="82" x2="' + xStartLimit + '" y2="' + (axisY + 50) + '" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    svg += '<text x="' + xStartLimit + '" y="76" text-anchor="middle" font-size="12" font-weight="bold" fill="#c0392b" font-family="Arial, Microsoft YaHei, sans-serif">上限 ' + fmtPrice(startLimit) + (hasHigh ? '（' + fmtDrop(startLimit, high, 1) + '）' : '') + '</text>';
+  } else {
+    var xLeft = margin.left;
+    svg += '<line x1="' + xLeft + '" y1="82" x2="' + xLeft + '" y2="' + (axisY + 50) + '" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    svg += '<text x="' + xLeft + '" y="76" text-anchor="start" font-size="12" font-weight="bold" fill="#c0392b" font-family="Arial, Microsoft YaHei, sans-serif">上限 ' + fmtPrice(startLimit) + (hasHigh ? '（' + fmtDrop(startLimit, high, 1) + '）' : '') + '</text>';
+  }
+
+  var xRight = width - margin.right;
+  svg += '<line x1="' + xRight + '" y1="82" x2="' + xRight + '" y2="' + (axisY + 50) + '" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/>';
+  svg += '<text x="' + xRight + '" y="76" text-anchor="end" font-size="12" font-weight="bold" fill="#c0392b" font-family="Arial, Microsoft YaHei, sans-serif">下限 ' + fmtPrice(endLimit) + (hasHigh ? '（' + fmtDrop(endLimit, high, 1) + '）' : '') + '</text>';
+
+  if (actualStart > startLimit + 1e-6) {
+    var xActual = xOf(actualStart);
+    svg += '<line x1="' + xActual + '" y1="82" x2="' + xActual + '" y2="' + (axisY + 50) + '" stroke="#27ae60" stroke-width="2" stroke-dasharray="4 3"/>';
+    svg += '<text x="' + xActual + '" y="76" text-anchor="start" font-size="12" font-weight="bold" fill="#27ae60" font-family="Arial, Microsoft YaHei, sans-serif">实际开始 ' + fmtPrice(actualStart) + (hasHigh ? '（' + fmtDrop(actualStart, high, 1) + '）' : '') + '</text>';
+  }
+
+  svg += '<line x1="' + margin.left + '" y1="' + axisY + '" x2="' + (width - margin.right) + '" y2="' + axisY + '" stroke="#333" stroke-width="3"/>';
+
+  ticks.forEach(function(p) {
+    var x = xOf(p);
+    svg += '<line x1="' + x + '" y1="' + (axisY - 7) + '" x2="' + x + '" y2="' + (axisY + 7) + '" stroke="#333" stroke-width="2"/>';
+    svg += '<text x="' + x + '" y="' + (axisY + 24) + '" text-anchor="middle" font-size="12" fill="#333" font-family="Arial, Microsoft YaHei, sans-serif">' + fmtPrice(p) + '</text>';
+    if (hasHigh) {
+      svg += '<text x="' + x + '" y="' + (axisY + 40) + '" text-anchor="middle" font-size="11" fill="#888" font-family="Arial, Microsoft YaHei, sans-serif">' + fmtDrop(p, high, 1) + '</text>';
+    }
+  });
+
+  if (actualStart < startLimit - 1e-6) {
+    var xA = xOf(startLimit);
+    var xB = xOf(actualStart);
+    svg += '<rect x="' + xA + '" y="' + (axisY - 5) + '" width="' + (xB - xA) + '" height="10" fill="#cccccc" opacity="0.6"/>';
+    svg += '<text x="' + ((xA + xB) / 2) + '" y="' + (axisY + 58) + '" text-anchor="middle" font-size="11" fill="#888" font-family="Arial, Microsoft YaHei, sans-serif">未买入区间</text>';
+  }
+
+  var pointY = axisY - 70;
+  points.forEach(function(pt) {
+    var x = xOf(pt.price);
+    svg += '<line x1="' + x + '" y1="' + pointY + '" x2="' + x + '" y2="' + axisY + '" stroke="#1f77b4" stroke-width="1" stroke-dasharray="3 3" opacity="0.5"/>';
+    svg += '<circle cx="' + x + '" cy="' + pointY + '" r="7" fill="#1f77b4"/>';
+    svg += '<text x="' + x + '" y="' + (pointY - 12) + '" text-anchor="middle" font-size="13" font-weight="bold" fill="#1f77b4" font-family="Arial, Microsoft YaHei, sans-serif">' + pt.n + '</text>';
+    svg += '<text x="' + x + '" y="' + (pointY + 22) + '" text-anchor="middle" font-size="11" fill="#1f77b4" font-family="Arial, Microsoft YaHei, sans-serif">' + fmtPrice(pt.price) + '</text>';
+    if (hasHigh) {
+      svg += '<text x="' + x + '" y="' + (pointY + 36) + '" text-anchor="middle" font-size="10" fill="#1f77b4" font-family="Arial, Microsoft YaHei, sans-serif">' + fmtDrop(pt.price, high, 1) + '</text>';
+    }
+  });
+
+  if (now !== null && isFinite(now) && now > 0) {
+    if (now <= chartTop && now >= chartBottom) {
+      var nx = xOf(now);
+      svg += '<line x1="' + nx + '" y1="92" x2="' + nx + '" y2="' + (axisY + 50) + '" stroke="#e67e22" stroke-width="2" stroke-dasharray="6 4"/>';
+      svg += '<text x="' + nx + '" y="' + (axisY + 72) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="#e67e22" font-family="Arial, Microsoft YaHei, sans-serif">当前 ' + fmtPrice(now) + (hasHigh ? '（' + fmtDrop(now, high, 1) + '）' : '') + '</text>';
+    } else if (now > chartTop) {
+      svg += '<text x="' + (width / 2) + '" y="' + (height - 14) + '" text-anchor="middle" font-size="12" fill="#e67e22" font-family="Arial, Microsoft YaHei, sans-serif">当前 ' + fmtPrice(now) + ' 点高于标尺范围' + (hasHigh ? '（' + fmtDrop(now, high) + '）' : '') + '</text>';
+    } else {
+      svg += '<text x="' + (width / 2) + '" y="' + (height - 14) + '" text-anchor="middle" font-size="12" fill="#e67e22" font-family="Arial, Microsoft YaHei, sans-serif">当前 ' + fmtPrice(now) + ' 点低于下限 ' + fmtPrice(endLimit) + (hasHigh ? '（' + fmtDrop(now, high) + '）' : '') + '</text>';
+    }
+  }
+
+  if (nextPrice < endLimit) {
+    var nextText = '下一笔约 ' + fmtPrice(nextPrice);
+    if (hasHigh) nextText += '（' + fmtDrop(nextPrice, high) + '）';
+    nextText += '，已超出下限 ' + fmtPrice(endLimit);
+    svg += '<text x="' + (width / 2) + '" y="' + (height - 34) + '" text-anchor="middle" font-size="12" fill="#888" font-family="Arial, Microsoft YaHei, sans-serif">' + nextText + '</text>';
+  }
+
+  svg += '</svg>';
+  $('svgWrap').innerHTML = svg;
+}
+
+function drawTable(points, high) {
+  var hasHigh = high !== null && isFinite(high) && high > 0;
+  var html = '<table><thead><tr>';
+  html += '<th>次数</th>';
+  html += '<th>买入点位</th>';
+  html += '<th>相对最高点跌幅</th>';
+  html += '<th>是上次的多少</th>';
+  html += '<th>较上次下跌</th>';
+  html += '<th>累计投入</th>';
+  html += '<th>累计平均成本</th>';
+  html += '<th>平均成本较最高点跌幅</th>';
+  html += '<th>本次价较首次买入跌幅</th>';
+  html += '<th>持仓浮亏（按本次价）</th>';
+  html += '</tr></thead><tbody>';
+
+  var prevPrice = null;
+  points.forEach(function(pt) {
+    var ratio = '—';
+    var dropFromPrev = '—';
+    if (prevPrice !== null) {
+      ratio = fmtPct(pt.price / prevPrice * 100) + '%';
+      dropFromPrev = fmtPct((1 - pt.price / prevPrice) * 100) + '%';
+    }
+    html += '<tr>';
+    html += '<td>' + pt.n + '</td>';
+    html += '<td>' + fmtPrice(pt.price) + '</td>';
+    html += '<td>' + (pt.dropPct === null ? '—' : '-' + fmtPct(pt.dropPct) + '%') + '</td>';
+    html += '<td>' + ratio + '</td>';
+    html += '<td>' + dropFromPrev + '</td>';
+    html += '<td>' + fmtPrice(pt.cumAmount) + '</td>';
+    html += '<td>' + fmtPrice(pt.avgCost) + '</td>';
+    html += '<td>' + (pt.avgCostDropFromHigh === null ? '—' : '-' + fmtPct(pt.avgCostDropFromHigh) + '%') + '</td>';
+    html += '<td>' + (pt.dropFromFirst === null ? '—' : '-' + fmtPct(pt.dropFromFirst) + '%') + '</td>';
+    html += '<td>' + fmtPct(pt.floatingLoss) + '%</td>';
+    html += '</tr>';
+    prevPrice = pt.price;
+  });
+  html += '</tbody></table>';
+  $('tableWrap').innerHTML = html;
+}
+
+function downloadBlob(blob, filename) {
+  var url = URL.createObjectURL(blob);
+  var link = document.createElement('a');
+  link.download = filename;
+  link.href = url;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+}
+
+function downloadCSV() {
+  if (!lastPoints.length) { alert('请先生成图表'); return; }
+  var hasHigh = lastHigh > 0;
+  var header = ['次数', '买入点位', '相对最高点跌幅(%)', '是上次的多少(%)', '较上次下跌(%)', '累计投入', '累计平均成本', '平均成本较最高点跌幅(%)', '本次价较首次买入跌幅(%)', '持仓浮亏(%)'];
+  var lines = [header.join(',')];
+  var prevPrice = null;
+  lastPoints.forEach(function(pt) {
+    var ratio = '';
+    var dropFromPrev = '';
+    if (prevPrice !== null) {
+      ratio = fmtPct(pt.price / prevPrice * 100);
+      dropFromPrev = fmtPct((1 - pt.price / prevPrice) * 100);
+    }
+    var row = [
+      pt.n,
+      fmtPrice(pt.price),
+      hasHigh && pt.dropPct !== null ? '-' + fmtPct(pt.dropPct) : '',
+      ratio,
+      dropFromPrev,
+      fmtPrice(pt.cumAmount),
+      fmtPrice(pt.avgCost),
+      hasHigh && pt.avgCostDropFromHigh !== null ? '-' + fmtPct(pt.avgCostDropFromHigh) : '',
+      pt.dropFromFirst === null ? '' : '-' + fmtPct(pt.dropFromFirst),
+      fmtPct(pt.floatingLoss)
+    ];
+    lines.push(row.join(','));
+    prevPrice = pt.price;
+  });
+  var csv = lines.join('\n');
+  var blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+  var stamp = new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+  downloadBlob(blob, 'buy_plan_' + stamp + '.csv');
+}
+
+function downloadSVG() {
+  var svg = document.querySelector('#svgWrap svg');
+  if (!svg) { alert('请先生成图表'); return; }
+  var serializer = new XMLSerializer();
+  var svgStr = serializer.serializeToString(svg);
+  if (svgStr.indexOf('xmlns') === -1) {
+    svgStr = svgStr.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  }
+  svgStr = '<?xml version="1.0" encoding="UTF-8"?>\n' + svgStr;
+  var blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+  downloadBlob(blob, 'buy_scale.svg');
+}
+
+function downloadPNG() {
+  var svg = document.querySelector('#svgWrap svg');
+  if (!svg) { alert('请先生成图表'); return; }
+  var serializer = new XMLSerializer();
+  var svgStr = serializer.serializeToString(svg);
+  if (svgStr.indexOf('xmlns') === -1) {
+    svgStr = svgStr.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  }
+  var svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+  var url = URL.createObjectURL(svgBlob);
+
+  var img = new Image();
+  img.onload = function() {
+    var scale = 2;
+    var vb = svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal : null;
+    var w = vb && vb.width ? vb.width : svg.width.baseVal.value;
+    var h = vb && vb.height ? vb.height : svg.height.baseVal.value;
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(url);
+
+    try {
+      canvas.toBlob(function(blob) {
+        if (blob) {
+          downloadBlob(blob, 'buy_scale.png');
+        } else {
+          alert('PNG 导出失败，请改用下载 SVG 或浏览器截图。');
+        }
+      }, 'image/png');
+    } catch (e) {
+      alert('PNG 导出失败，请改用下载 SVG 或浏览器截图。');
+    }
+  };
+  img.onerror = function() {
+    alert('PNG 导出失败，请改用下载 SVG 或浏览器截图。');
+    URL.revokeObjectURL(url);
+  };
+  img.src = url;
+}
+
+// ---------- 存档功能 ----------
+
+function getArchives() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    var list = JSON.parse(raw);
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveArchives(list) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    return true;
+  } catch (e) {
+    alert('保存失败：' + e.message);
+    return false;
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, function(c) {
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+function getCurrentConfig() {
+  return {
+    high: $('high').value,
+    current: $('current').value,
+    startValue: $('startValue').value,
+    startMode: $('startMode').value,
+    endValue: $('endValue').value,
+    endMode: $('endMode').value,
+    actualStartValue: $('actualStartValue').value,
+    actualStartMode: $('actualStartMode').value,
+    stepPct: $('stepPct').value,
+    amount: $('amount').value
+  };
+}
+
+function applyConfig(c) {
+  $('high').value = c.high || '';
+  $('current').value = c.current || '';
+  $('startValue').value = c.startValue || '';
+  $('startMode').value = c.startMode || 'point';
+  $('endValue').value = c.endValue || '';
+  $('endMode').value = c.endMode || 'point';
+  $('actualStartValue').value = c.actualStartValue || '';
+  $('actualStartMode').value = c.actualStartMode || 'point';
+  $('stepPct').value = c.stepPct || '';
+  $('amount').value = c.amount || '';
+  updateModeAvailability();
+  generate();
+}
+
+function saveCurrent() {
+  var nameInput = $('archiveName');
+  var name = nameInput.value.trim();
+  if (!name) {
+    name = '存档 ' + new Date().toLocaleString();
+  }
+  var config = getCurrentConfig();
+  var archives = getArchives();
+  var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  archives.unshift({
+    id: id,
+    name: name,
+    time: new Date().toLocaleString(),
+    config: config
+  });
+  if (saveArchives(archives)) {
+    nameInput.value = '';
+    renderArchives();
+    alert('已保存：' + name);
+  }
+}
+
+function loadArchive(id) {
+  var archives = getArchives();
+  var item = null;
+  for (var i = 0; i < archives.length; i++) {
+    if (archives[i].id === id) { item = archives[i]; break; }
+  }
+  if (!item) return;
+  applyConfig(item.config || {});
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteArchive(id) {
+  if (!confirm('确定删除这个存档？')) return;
+  var archives = getArchives().filter(function(a) { return a.id !== id; });
+  saveArchives(archives);
+  renderArchives();
+}
+
+function renderArchives() {
+  var archives = getArchives();
+  var wrap = $('archiveList');
+  if (!archives.length) {
+    wrap.innerHTML = '<div class="hint">暂无存档</div>';
+    return;
+  }
+  var html = '<table><thead><tr><th>名称</th><th>时间</th><th>操作</th></tr></thead><tbody>';
+  archives.forEach(function(a) {
+    html += '<tr>';
+    html += '<td>' + escapeHtml(a.name) + '</td>';
+    html += '<td>' + escapeHtml(a.time) + '</td>';
+    html += '<td>';
+    html += '<button class="secondary small" onclick="loadArchive(\'' + a.id + '\')">查看</button> ';
+    html += '<button class="secondary small" onclick="deleteArchive(\'' + a.id + '\')">删除</button>';
+    html += '</td>';
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+function exportArchives() {
+  var archives = getArchives();
+  if (!archives.length) {
+    alert('暂无存档可导出');
+    return;
+  }
+  var payload = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    archives: archives
+  };
+  var json = JSON.stringify(payload, null, 2);
+  var blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+  var stamp = new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+  downloadBlob(blob, 'buy_scale_archives_' + stamp + '.json');
+}
+
+function triggerImport() {
+  $('importFile').click();
+}
+
+function importArchives(event) {
+  var file = event.target.files && event.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      var text = e.target.result;
+      var data = JSON.parse(text);
+      var imported = [];
+      if (Array.isArray(data)) {
+        imported = data;
+      } else if (data && Array.isArray(data.archives)) {
+        imported = data.archives;
+      } else {
+        throw new Error('文件格式不正确');
+      }
+
+      var cleaned = [];
+      imported.forEach(function(item) {
+        if (item && item.config) {
+          cleaned.push({
+            id: item.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+            name: item.name || '导入存档',
+            time: item.time || new Date().toLocaleString(),
+            config: item.config
+          });
+        }
+      });
+
+      if (!cleaned.length) {
+        throw new Error('没有可导入的存档');
+      }
+
+      var existing = getArchives();
+      var map = {};
+      existing.forEach(function(a) { map[a.id] = a; });
+      cleaned.forEach(function(a) { map[a.id] = a; });
+      var merged = Object.keys(map).map(function(k) { return map[k]; });
+      merged.sort(function(a, b) {
+        return String(b.time).localeCompare(String(a.time));
+      });
+
+      if (saveArchives(merged)) {
+        renderArchives();
+        alert('已导入 ' + cleaned.length + ' 个存档');
+      }
+    } catch (err) {
+      alert('导入失败：' + err.message);
+    } finally {
+      event.target.value = '';
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+// ---------- 初始化 ----------
+
+function setupModeSwitch(valueId, modeId) {
+  var valueEl = $(valueId);
+  var modeEl = $(modeId);
+  var oldMode = modeEl.value;
+  modeEl.addEventListener('change', function() {
+    var high = parseFloat($('high').value);
+    var val = parseFloat(valueEl.value);
+    if (isFinite(high) && high > 0 && isFinite(val)) {
+      if (this.value === 'drop' && oldMode === 'point') {
+        valueEl.value = ((1 - val / high) * 100).toFixed(3);
+      } else if (this.value === 'point' && oldMode === 'drop') {
+        valueEl.value = (high * (1 - val / 100)).toFixed(3);
+      }
+    }
+    oldMode = this.value;
+  });
+}
+
+$('high').addEventListener('input', updateModeAvailability);
+
+setupModeSwitch('startValue', 'startMode');
+setupModeSwitch('endValue', 'endMode');
+setupModeSwitch('actualStartValue', 'actualStartMode');
+
+updateModeAvailability();
+renderArchives();
+generate();
+</script>
+</body>
+</html>
