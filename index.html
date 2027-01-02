@@ -337,7 +337,6 @@
   </div>
 </div>
 
-<!-- 修改日志弹窗 -->
 <div id="logModal" class="modal" onclick="if(event.target===this) closeLogModal()">
   <div class="modal-content">
     <div class="modal-header">
@@ -348,7 +347,6 @@
   </div>
 </div>
 
-<!-- 历史备注弹窗 -->
 <div id="noteModal" class="modal" onclick="if(event.target===this) closeNoteModal()">
   <div class="modal-content">
     <div class="modal-header">
@@ -584,7 +582,7 @@ function drawChart(points, high, startLimit, endLimit, actualStart, stepPct, nex
 
   var width = 1200;
   var height = 560;
-  var margin = { left: 90, right: 90, top: 160, bottom: 160 };
+  var margin = { left: 90, right: 90, top: 180, bottom: 160 };
   var plotW = width - margin.left - margin.right;
   var axisY = height - margin.bottom;
 
@@ -674,15 +672,44 @@ function drawChart(points, high, startLimit, endLimit, actualStart, stepPct, nex
     svg += '<text x="' + xActual + '" y="116" text-anchor="middle" font-size="12" font-weight="bold" fill="#27ae60" font-family="Arial, Microsoft YaHei, sans-serif">' + actualLabel + '</text>';
   }
 
+  // 当前点位与标尺上下限的距离信息
+  var nowDistText = '';
+  if (hasNow) {
+    if (now > startLimit + 1e-6) {
+      var dAbove = now - startLimit;
+      var dAbovePct = startLimit > 0 ? (dAbove / startLimit * 100) : 0;
+      nowDistText = '距上限 +' + fmtPrice(dAbove) + ' 点（+' + fmtPct(dAbovePct) + '%）';
+    } else if (now < endLimit - 1e-6) {
+      var dBelow = endLimit - now;
+      var dBelowPct = endLimit > 0 ? (dBelow / endLimit * 100) : 0;
+      nowDistText = '距下限 -' + fmtPrice(dBelow) + ' 点（-' + fmtPct(dBelowPct) + '%）';
+    }
+  }
+
   if (hasNow) {
     if (now <= chartTop && now >= chartBottom) {
       var nx = xOf(now);
       svg += '<line x1="' + nx + '" y1="82" x2="' + nx + '" y2="' + (axisY + 50) + '" stroke="#e67e22" stroke-width="2" stroke-dasharray="6 4"/>';
       var nowLabel = '当前 ' + fmtPrice(now) + (hasHigh ? '（' + fmtDrop(now, high, 1) + '）' : '');
       svg += '<text x="' + nx + '" y="136" text-anchor="middle" font-size="12" font-weight="bold" fill="#e67e22" font-family="Arial, Microsoft YaHei, sans-serif">' + nowLabel + '</text>';
+
+      if (nowDistText) {
+        svg += '<text x="' + nx + '" y="152" text-anchor="middle" font-size="11" font-weight="bold" fill="#e67e22" font-family="Arial, Microsoft YaHei, sans-serif">' + nowDistText + '</text>';
+
+        // 画当前点位与最近边界之间的尺寸线
+        var refX = now > startLimit + 1e-6 ? xStartLimit : xEndLimit;
+        var distY = 170;
+        svg += '<line x1="' + refX + '" y1="' + distY + '" x2="' + nx + '" y2="' + distY + '" stroke="#e67e22" stroke-width="1.5"/>';
+        svg += '<line x1="' + refX + '" y1="' + (distY - 5) + '" x2="' + refX + '" y2="' + (distY + 5) + '" stroke="#e67e22" stroke-width="1.5"/>';
+        svg += '<line x1="' + nx + '" y1="' + (distY - 5) + '" x2="' + nx + '" y2="' + (distY + 5) + '" stroke="#e67e22" stroke-width="1.5"/>';
+
+        var midX = (refX + nx) / 2;
+        svg += '<text x="' + midX + '" y="' + (distY - 6) + '" text-anchor="middle" font-size="11" fill="#e67e22" font-family="Arial, Microsoft YaHei, sans-serif">' + nowDistText + '</text>';
+      }
     } else {
-      var outText = '当前 ' + fmtPrice(now) + (hasHigh ? '（' + fmtDrop(now, high) + '）' : '')
-        + (now > chartTop ? ' 高于标尺显示上限（已禁用自动扩展）' : ' 低于标尺显示下限（已禁用自动扩展）');
+      var outText = '当前 ' + fmtPrice(now) + (hasHigh ? '（' + fmtDrop(now, high) + '）' : '');
+      if (nowDistText) outText += '，' + nowDistText;
+      outText += (now > chartTop ? ' 高于标尺显示上限' : ' 低于标尺显示下限') + '（已禁用自动扩展）';
       svg += '<text x="' + (width / 2) + '" y="' + (height - 14) + '" text-anchor="middle" font-size="12" fill="#e67e22" font-family="Arial, Microsoft YaHei, sans-serif">' + outText + '</text>';
     }
   }
