@@ -111,9 +111,14 @@
   }
   .save-row input.note-input {
     flex: 2;
-    min-width: 240px;
+    min-width: 260px;
   }
   .save-row button { white-space: nowrap; }
+  .save-tip {
+    font-size: 12px;
+    color: #666;
+    margin-top: 6px;
+  }
   #svgWrap {
     overflow-x: auto;
     border: 1px solid #e0e0e0;
@@ -168,8 +173,8 @@
   }
   .archive-section table { margin-top: 8px; }
   .archive-section td, .archive-section th { text-align: left; white-space: normal; }
-  .note-cell { max-width: 220px; color: #555; font-size: 12px; }
-  .log-modal {
+  .note-cell { max-width: 240px; color: #555; font-size: 12px; }
+  .modal {
     position: fixed;
     inset: 0;
     background: rgba(0,0,0,0.4);
@@ -179,8 +184,8 @@
     z-index: 999;
     padding: 16px;
   }
-  .log-modal.show { display: flex; }
-  .log-content {
+  .modal.show { display: flex; }
+  .modal-content {
     background: #fff;
     width: 100%;
     max-width: 680px;
@@ -191,26 +196,31 @@
     display: flex;
     flex-direction: column;
   }
-  .log-header {
+  .modal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 10px;
   }
-  .log-header h3 { margin: 0; }
-  .log-body {
+  .modal-header h3 { margin: 0; }
+  .modal-body {
     overflow-y: auto;
     font-size: 13px;
   }
-  .log-item {
+  .modal-item {
     border-left: 3px solid #007bff;
     padding: 6px 10px;
     margin-bottom: 8px;
     background: #f8fbff;
   }
-  .log-time { color: #888; font-size: 12px; }
-  .log-type { font-weight: bold; color: #0056b3; margin-left: 6px; }
-  .log-detail { margin-top: 4px; color: #333; word-break: break-all; }
+  .modal-item.note-item {
+    border-left-color: #27ae60;
+    background: #f6fff9;
+  }
+  .modal-time { color: #888; font-size: 12px; }
+  .modal-type { font-weight: bold; color: #0056b3; margin-left: 6px; }
+  .modal-item.note-item .modal-type { color: #1e8449; }
+  .modal-detail { margin-top: 4px; color: #333; word-break: break-all; white-space: pre-wrap; }
 
   @media (max-width: 700px) {
     body { padding: 8px; }
@@ -297,11 +307,12 @@
     <div id="saveStatus" class="save-status">当前模式：新建记录</div>
     <div class="save-row">
       <input id="archiveName" type="text" placeholder="存档名称（可选，自动生成日期）">
-      <input id="archiveNote" class="note-input" type="text" placeholder="备注（可选，例如：等待跌破2100后执行）">
+      <input id="archiveNote" class="note-input" type="text" placeholder="追加备注（可选，保存时追加到历史备注，不覆盖旧备注）">
       <button class="secondary" onclick="saveAsNewArchive()">保存为新记录</button>
       <button id="btnUpdateArchive" onclick="updateCurrentArchive()" disabled>更新当前记录</button>
       <button class="secondary" onclick="resetToNewMode()">退出编辑/转为新建</button>
     </div>
+    <div id="noteHint" class="save-tip"></div>
   </div>
 
   <div class="toolbar">
@@ -316,7 +327,7 @@
   <div class="archive-section">
     <h3>历史存档（按时间累积）</h3>
     <div class="archive-top">
-      <input id="archiveSearch" type="text" placeholder="搜索名称 / 备注 / 日期..." oninput="renderArchives()">
+      <input id="archiveSearch" type="text" placeholder="搜索名称 / 所有备注 / 日期..." oninput="renderArchives()">
       <button class="secondary small" onclick="exportArchives()">导出存档 JSON</button>
       <button class="secondary small" onclick="triggerImport()">导入存档 JSON</button>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importArchives(event)">
@@ -327,13 +338,24 @@
 </div>
 
 <!-- 修改日志弹窗 -->
-<div id="logModal" class="log-modal" onclick="if(event.target===this) closeLogModal()">
-  <div class="log-content">
-    <div class="log-header">
+<div id="logModal" class="modal" onclick="if(event.target===this) closeLogModal()">
+  <div class="modal-content">
+    <div class="modal-header">
       <h3 id="logTitle">修改日志</h3>
       <button class="secondary small" onclick="closeLogModal()">关闭</button>
     </div>
-    <div id="logBody" class="log-body"></div>
+    <div id="logBody" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- 历史备注弹窗 -->
+<div id="noteModal" class="modal" onclick="if(event.target===this) closeNoteModal()">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="noteTitle">历史备注</h3>
+      <button class="secondary small" onclick="closeNoteModal()">关闭</button>
+    </div>
+    <div id="noteBody" class="modal-body"></div>
   </div>
 </div>
 
@@ -582,7 +604,6 @@ function drawChart(points, high, startLimit, endLimit, actualStart, stepPct, nex
   var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">';
   svg += '<rect width="100%" height="100%" fill="#ffffff"/>';
 
-  // 标题
   var title = '买入标尺：';
   if (hasHigh) title += '最高 ' + fmtPrice(high) + ' 点，';
   title += '上限 ' + fmtPrice(startLimit) + ' → 下限 ' + fmtPrice(endLimit) + '，每次相对前值降 ' + stepPct + '%';
@@ -593,7 +614,6 @@ function drawChart(points, high, startLimit, endLimit, actualStart, stepPct, nex
     svg += '<text x="' + (width / 2) + '" y="48" text-anchor="middle" font-size="12" fill="#888" font-family="Arial, Microsoft YaHei, sans-serif">未填写最高点位，仅显示点位</text>';
   }
 
-  // 图例
   var legendY = 68;
   var legendX = margin.left;
   svg += '<rect x="' + legendX + '" y="' + (legendY - 10) + '" width="12" height="12" fill="#cfe8ff" opacity="0.8"/>';
@@ -611,23 +631,19 @@ function drawChart(points, high, startLimit, endLimit, actualStart, stepPct, nex
   svg += '<line x1="' + legendX + '" y1="' + (legendY - 4) + '" x2="' + (legendX + 20) + '" y2="' + (legendY - 4) + '" stroke="#e67e22" stroke-width="2" stroke-dasharray="6 4"/>';
   svg += '<text x="' + (legendX + 26) + '" y="' + legendY + '" font-size="11" fill="#555">当前点位</text>';
 
-  // 主线
   svg += '<line x1="' + margin.left + '" y1="' + axisY + '" x2="' + (width - margin.right) + '" y2="' + axisY + '" stroke="#333" stroke-width="3"/>';
 
-  // 标尺区间色块：[endLimit, startLimit]
   var xStartLimit = xOf(startLimit);
   var xEndLimit = xOf(endLimit);
   if (xStartLimit > xEndLimit) {
     svg += '<rect x="' + xEndLimit + '" y="' + (axisY - 5) + '" width="' + (xStartLimit - xEndLimit) + '" height="10" fill="#cfe8ff" opacity="0.7"/>';
   }
 
-  // 买入区间色块：[endLimit, actualStart]
   var xActual = xOf(actualStart);
   if (xActual > xEndLimit) {
     svg += '<rect x="' + xEndLimit + '" y="' + (axisY - 8) + '" width="' + (xActual - xEndLimit) + '" height="16" fill="#a8d5ff" opacity="0.7"/>';
   }
 
-  // 未买入区间：上限到实际开始
   if (actualStart < startLimit - 1e-6) {
     var xA = xOf(startLimit);
     var xB = xOf(actualStart);
@@ -635,7 +651,6 @@ function drawChart(points, high, startLimit, endLimit, actualStart, stepPct, nex
     svg += '<text x="' + ((xA + xB) / 2) + '" y="' + (axisY + 56) + '" text-anchor="middle" font-size="11" fill="#777" font-family="Arial, Microsoft YaHei, sans-serif">未买入区间</text>';
   }
 
-  // 刻度
   ticks.forEach(function(p) {
     var x = xOf(p);
     svg += '<line x1="' + x + '" y1="' + (axisY - 7) + '" x2="' + x + '" y2="' + (axisY + 7) + '" stroke="#333" stroke-width="2"/>';
@@ -645,24 +660,20 @@ function drawChart(points, high, startLimit, endLimit, actualStart, stepPct, nex
     }
   });
 
-  // 上限线
   svg += '<line x1="' + xStartLimit + '" y1="82" x2="' + xStartLimit + '" y2="' + (axisY + 50) + '" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/>';
   var startLabel = '上限 ' + fmtPrice(startLimit) + (hasHigh ? '（' + fmtDrop(startLimit, high, 1) + '）' : '');
   svg += '<text x="' + xStartLimit + '" y="96" text-anchor="middle" font-size="12" font-weight="bold" fill="#c0392b" font-family="Arial, Microsoft YaHei, sans-serif">' + startLabel + '</text>';
 
-  // 下限线
   svg += '<line x1="' + xEndLimit + '" y1="82" x2="' + xEndLimit + '" y2="' + (axisY + 50) + '" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/>';
   var endLabel = '下限 ' + fmtPrice(endLimit) + (hasHigh ? '（' + fmtDrop(endLimit, high, 1) + '）' : '');
   svg += '<text x="' + xEndLimit + '" y="96" text-anchor="middle" font-size="12" font-weight="bold" fill="#c0392b" font-family="Arial, Microsoft YaHei, sans-serif">' + endLabel + '</text>';
 
-  // 实际开始线（与上限不同时才画）
   if (actualStart > startLimit + 1e-6 || actualStart < startLimit - 1e-6) {
     svg += '<line x1="' + xActual + '" y1="82" x2="' + xActual + '" y2="' + (axisY + 50) + '" stroke="#27ae60" stroke-width="2" stroke-dasharray="4 3"/>';
     var actualLabel = '实际开始 ' + fmtPrice(actualStart) + (hasHigh ? '（' + fmtDrop(actualStart, high, 1) + '）' : '');
     svg += '<text x="' + xActual + '" y="116" text-anchor="middle" font-size="12" font-weight="bold" fill="#27ae60" font-family="Arial, Microsoft YaHei, sans-serif">' + actualLabel + '</text>';
   }
 
-  // 当前点位线
   if (hasNow) {
     if (now <= chartTop && now >= chartBottom) {
       var nx = xOf(now);
@@ -676,7 +687,6 @@ function drawChart(points, high, startLimit, endLimit, actualStart, stepPct, nex
     }
   }
 
-  // 买入点
   var pointY = axisY - 70;
   points.forEach(function(pt) {
     var x = xOf(pt.price);
@@ -689,7 +699,6 @@ function drawChart(points, high, startLimit, endLimit, actualStart, stepPct, nex
     }
   });
 
-  // 下一笔提示
   if (nextPrice < endLimit) {
     var nextText = '下一笔约 ' + fmtPrice(nextPrice);
     if (hasHigh) nextText += '（' + fmtDrop(nextPrice, high) + '）';
@@ -845,7 +854,7 @@ function downloadPNG() {
   img.src = url;
 }
 
-// ---------- 存档与日志 ----------
+// ---------- 存档、累积备注、日志 ----------
 
 function getArchives() {
   try {
@@ -869,12 +878,38 @@ function saveArchives(list) {
   }
 }
 
+function normalizeNotes(a, nowStr) {
+  var notes = [];
+  if (Array.isArray(a.notes)) {
+    a.notes.forEach(function(n) {
+      if (typeof n === 'string') {
+        if (n.trim()) notes.push({ time: a.createdAt || a.time || nowStr, content: n });
+      } else if (n && (n.content || n.text)) {
+        notes.push({
+          time: n.time || a.createdAt || a.time || nowStr,
+          content: String(n.content || n.text)
+        });
+      }
+    });
+  }
+  if (!notes.length && a.note && String(a.note).trim()) {
+    notes.push({
+      time: a.createdAt || a.time || nowStr,
+      content: String(a.note).trim()
+    });
+  }
+  return notes;
+}
+
 function normalizeArchive(a) {
   var nowStr = formatDateTime();
+  var notes = normalizeNotes(a, nowStr);
+  var latestNote = notes.length ? notes[notes.length - 1].content : '';
   return {
     id: a.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
     name: a.name || '未命名存档',
-    note: a.note || '',
+    note: latestNote,
+    notes: notes,
     createdAt: a.createdAt || a.time || nowStr,
     updatedAt: a.updatedAt || a.time || nowStr,
     config: a.config || {},
@@ -966,13 +1001,17 @@ function diffConfig(oldC, newC) {
 function updateSaveStatusUI() {
   var statusEl = $('saveStatus');
   var btnUpdate = $('btnUpdateArchive');
+  var noteHint = $('noteHint');
   if (currentArchiveId) {
     var archives = getArchives();
     var item = archives.find(function(a) { return a.id === currentArchiveId; });
     if (item) {
-      statusEl.textContent = '当前模式：正在编辑存档「' + item.name + '」（修改后点“更新当前记录”会覆盖原记录并写日志）';
+      var noteCount = Array.isArray(item.notes) ? item.notes.length : 0;
+      statusEl.textContent = '当前模式：正在编辑存档「' + item.name + '」（改参数后点“更新当前记录”覆盖原记录并写日志；备注框填写后会追加为新备注）';
       statusEl.className = 'save-status editing';
       btnUpdate.disabled = false;
+      noteHint.textContent = '当前记录已有 ' + noteCount + ' 条备注，点“更新当前记录”时，备注框内容会追加为第 ' + (noteCount + 1) + ' 条备注。';
+      $('archiveNote').placeholder = '输入要追加的新备注（会追加到历史备注，不覆盖旧备注）';
       return;
     }
     currentArchiveId = null;
@@ -980,6 +1019,8 @@ function updateSaveStatusUI() {
   statusEl.textContent = '当前模式：新建记录（点“保存为新记录”会新增一条，不会覆盖旧记录）';
   statusEl.className = 'save-status';
   btnUpdate.disabled = true;
+  noteHint.textContent = '新建记录时填的备注会作为第 1 条备注保存；以后编辑记录时可继续追加。';
+  $('archiveNote').placeholder = '初始备注（可选，保存后会记录为第 1 条备注）';
 }
 
 function saveAsNewArchive() {
@@ -994,18 +1035,27 @@ function saveAsNewArchive() {
   var config = getCurrentConfig();
   var archives = getArchives();
   var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  var notes = [];
+  if (note) {
+    notes.push({ time: nowStr, content: note });
+  }
+
+  var logs = [{
+    time: nowStr,
+    type: '新建',
+    detail: '创建记录' + (note ? '，并写入第 1 条备注' : '')
+  }];
+
   var newItem = {
     id: id,
     name: name,
     note: note,
+    notes: notes,
     createdAt: nowStr,
     updatedAt: nowStr,
     config: config,
-    logs: [{
-      time: nowStr,
-      type: '新建',
-      detail: '创建记录' + (note ? '，备注：' + note : '')
-    }]
+    logs: logs
   };
   archives.unshift(newItem);
   if (saveArchives(archives)) {
@@ -1043,14 +1093,18 @@ function updateCurrentArchive() {
   if (newName !== oldItem.name) {
     changes.push('存档名称: ' + oldItem.name + ' → ' + newName);
   }
-  if (newNote !== (oldItem.note || '')) {
-    changes.push('备注: ' + (oldItem.note || '空') + ' → ' + (newNote || '空'));
-  }
 
   oldItem.name = newName;
-  oldItem.note = newNote;
   oldItem.config = newConfig;
   oldItem.updatedAt = nowStr;
+
+  if (!Array.isArray(oldItem.notes)) oldItem.notes = [];
+  if (newNote) {
+    oldItem.notes.push({ time: nowStr, content: newNote });
+    oldItem.note = newNote;
+    changes.push('追加第 ' + oldItem.notes.length + ' 条备注');
+  }
+
   if (!Array.isArray(oldItem.logs)) oldItem.logs = [];
   oldItem.logs.push({
     time: nowStr,
@@ -1060,9 +1114,10 @@ function updateCurrentArchive() {
 
   archives[idx] = oldItem;
   if (saveArchives(archives)) {
+    $('archiveNote').value = '';
     renderArchives();
     updateSaveStatusUI();
-    alert('已更新当前记录：' + newName + '\n已记录修改日志。');
+    alert('已更新当前记录：' + newName + (newNote ? '\n已追加 1 条新备注。' : '\n参数已保存。'));
   }
 }
 
@@ -1072,7 +1127,7 @@ function loadArchive(id) {
   if (!item) return;
   currentArchiveId = item.id;
   $('archiveName').value = item.name || '';
-  $('archiveNote').value = item.note || '';
+  $('archiveNote').value = '';
   applyConfig(item.config || {});
   updateSaveStatusUI();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1091,7 +1146,7 @@ function duplicateArchive(id) {
   if (!item) return;
   currentArchiveId = null;
   $('archiveName').value = (item.name || '存档') + ' - 副本';
-  $('archiveNote').value = item.note || '';
+  $('archiveNote').value = '';
   applyConfig(item.config || {});
   updateSaveStatusUI();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1118,9 +1173,9 @@ function showLogs(id) {
     html = '<div class="hint">暂无日志</div>';
   } else {
     logs.forEach(function(log) {
-      html += '<div class="log-item">';
-      html += '<div><span class="log-time">' + escapeHtml(log.time || '') + '</span><span class="log-type">[' + escapeHtml(log.type || '记录') + ']</span></div>';
-      html += '<div class="log-detail">' + escapeHtml(log.detail || '') + '</div>';
+      html += '<div class="modal-item">';
+      html += '<div><span class="modal-time">' + escapeHtml(log.time || '') + '</span><span class="modal-type">[' + escapeHtml(log.type || '记录') + ']</span></div>';
+      html += '<div class="modal-detail">' + escapeHtml(log.detail || '') + '</div>';
       html += '</div>';
     });
   }
@@ -1132,12 +1187,39 @@ function closeLogModal() {
   $('logModal').classList.remove('show');
 }
 
+function showNotes(id) {
+  var archives = getArchives();
+  var item = archives.find(function(a) { return a.id === id; });
+  if (!item) return;
+  $('noteTitle').textContent = '历史备注 - ' + item.name;
+  var notes = Array.isArray(item.notes) ? item.notes.slice().reverse() : [];
+  var html = '';
+  if (!notes.length) {
+    html = '<div class="hint">暂无备注</div>';
+  } else {
+    html += '<div class="hint" style="margin-bottom:8px;">共 ' + notes.length + ' 条备注，按时间倒序显示</div>';
+    notes.forEach(function(n, idx) {
+      html += '<div class="modal-item note-item">';
+      html += '<div><span class="modal-time">' + escapeHtml(n.time || '') + '</span><span class="modal-type">[第 ' + (notes.length - idx) + ' 条备注]</span></div>';
+      html += '<div class="modal-detail">' + escapeHtml(n.content || '') + '</div>';
+      html += '</div>';
+    });
+  }
+  $('noteBody').innerHTML = html;
+  $('noteModal').classList.add('show');
+}
+
+function closeNoteModal() {
+  $('noteModal').classList.remove('show');
+}
+
 function renderArchives() {
   var archives = getArchives();
   var keyword = ($('archiveSearch').value || '').trim().toLowerCase();
   var filtered = archives.filter(function(a) {
     if (!keyword) return true;
-    return (a.name + ' ' + a.note + ' ' + a.createdAt + ' ' + a.updatedAt).toLowerCase().indexOf(keyword) !== -1;
+    var allNotes = (a.notes || []).map(function(n) { return n.content; }).join(' ');
+    return (a.name + ' ' + allNotes + ' ' + (a.note || '') + ' ' + a.createdAt + ' ' + a.updatedAt).toLowerCase().indexOf(keyword) !== -1;
   });
 
   $('archiveCount').textContent = '共 ' + archives.length + ' 条记录' + (keyword ? '，筛选出 ' + filtered.length + ' 条' : '');
@@ -1149,24 +1231,30 @@ function renderArchives() {
   }
   var html = '<table><thead><tr>';
   html += '<th>名称</th>';
-  html += '<th>备注</th>';
+  html += '<th>最新备注</th>';
   html += '<th>创建日期</th>';
   html += '<th>最后修改</th>';
-  html += '<th>日志</th>';
+  html += '<th>备注数</th>';
+  html += '<th>日志数</th>';
   html += '<th>操作</th>';
   html += '</tr></thead><tbody>';
 
   filtered.forEach(function(a) {
+    var notes = Array.isArray(a.notes) ? a.notes : [];
+    var noteCount = notes.length;
+    var latestNote = noteCount ? notes[noteCount - 1].content : '';
     var logCount = Array.isArray(a.logs) ? a.logs.length : 0;
     var isCurrent = a.id === currentArchiveId;
     html += '<tr' + (isCurrent ? ' style="background:#fff8e1;"' : '') + '>';
     html += '<td>' + escapeHtml(a.name) + (isCurrent ? ' <span style="color:#d35400;font-size:11px;">[编辑中]</span>' : '') + '</td>';
-    html += '<td class="note-cell">' + (a.note ? escapeHtml(a.note) : '<span class="hint">—</span>') + '</td>';
+    html += '<td class="note-cell">' + (latestNote ? escapeHtml(latestNote) : '<span class="hint">—</span>') + '</td>';
     html += '<td>' + escapeHtml(a.createdAt) + '</td>';
     html += '<td>' + escapeHtml(a.updatedAt) + '</td>';
+    html += '<td>' + noteCount + '</td>';
     html += '<td>' + logCount + '</td>';
     html += '<td>';
     html += '<button class="secondary small" onclick="loadArchive(\'' + a.id + '\')">编辑</button> ';
+    html += '<button class="secondary small" onclick="showNotes(\'' + a.id + '\')">备注(' + noteCount + ')</button> ';
     html += '<button class="secondary small" onclick="showLogs(\'' + a.id + '\')">日志</button> ';
     html += '<button class="secondary small" onclick="duplicateArchive(\'' + a.id + '\')">复制</button> ';
     html += '<button class="danger small" onclick="deleteArchive(\'' + a.id + '\')">删除</button>';
@@ -1184,7 +1272,7 @@ function exportArchives() {
     return;
   }
   var payload = {
-    version: 2,
+    version: 3,
     exportedAt: formatDateTime(),
     archives: archives
   };
