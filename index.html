@@ -37,20 +37,22 @@
   .field { display: flex; flex-direction: column; gap: 4px; }
   .field label { font-size: 12px; color: #666; }
   .input-row { display: flex; gap: 4px; }
-  .field input {
-    width: 130px;
+  .field input, .field select {
     padding: 6px 8px;
     font-size: 14px;
     border: 1px solid #ccc;
     border-radius: 4px;
   }
-  .field select {
-    padding: 6px 4px;
-    font-size: 13px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    background: #fff;
+  .field input[type="number"] { width: 130px; }
+  .field select { padding: 6px 4px; font-size: 13px; background: #fff; }
+  .field.checkbox-field {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 6px;
   }
+  .field.checkbox-field input { width: auto; }
+  .field.checkbox-field label { font-size: 13px; color: #333; }
   button {
     padding: 8px 16px;
     font-size: 14px;
@@ -61,8 +63,11 @@
     border-radius: 4px;
   }
   button:hover { background: #0056b3; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
   button.secondary { background: #fff; color: #007bff; }
   button.secondary:hover { background: #e7f1ff; }
+  button.danger { background: #fff; color: #c00; border-color: #c00; }
+  button.danger:hover { background: #ffecec; }
   button.small { padding: 4px 10px; font-size: 12px; }
   #msg {
     font-size: 13px;
@@ -76,20 +81,39 @@
     margin-bottom: 10px;
     flex-wrap: wrap;
   }
+  .save-box {
+    border: 1px solid #d0e3ff;
+    background: #f5f9ff;
+    padding: 12px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+  }
+  .save-status {
+    font-size: 13px;
+    margin-bottom: 8px;
+    color: #0056b3;
+    font-weight: bold;
+  }
+  .save-status.editing { color: #d35400; }
   .save-row {
     display: flex;
     gap: 8px;
-    margin-bottom: 12px;
     flex-wrap: wrap;
+    align-items: center;
   }
-  .save-row input {
+  .save-row input[type="text"] {
     flex: 1;
-    min-width: 160px;
-    padding: 8px 10px;
+    min-width: 180px;
+    padding: 7px 10px;
     font-size: 14px;
     border: 1px solid #ccc;
     border-radius: 4px;
   }
+  .save-row input.note-input {
+    flex: 2;
+    min-width: 240px;
+  }
+  .save-row button { white-space: nowrap; }
   #svgWrap {
     overflow-x: auto;
     border: 1px solid #e0e0e0;
@@ -127,14 +151,66 @@
     background: #fafafa;
     border-radius: 6px;
   }
-  .archive-tools {
+  .archive-top {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
+    align-items: center;
     margin-bottom: 8px;
   }
+  .archive-top input[type="text"] {
+    flex: 1;
+    min-width: 160px;
+    padding: 6px 10px;
+    font-size: 13px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
   .archive-section table { margin-top: 8px; }
-  .archive-section td { text-align: left; }
+  .archive-section td, .archive-section th { text-align: left; white-space: normal; }
+  .note-cell { max-width: 220px; color: #555; font-size: 12px; }
+  .log-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    padding: 16px;
+  }
+  .log-modal.show { display: flex; }
+  .log-content {
+    background: #fff;
+    width: 100%;
+    max-width: 680px;
+    max-height: 80vh;
+    border-radius: 8px;
+    padding: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .log-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .log-header h3 { margin: 0; }
+  .log-body {
+    overflow-y: auto;
+    font-size: 13px;
+  }
+  .log-item {
+    border-left: 3px solid #007bff;
+    padding: 6px 10px;
+    margin-bottom: 8px;
+    background: #f8fbff;
+  }
+  .log-time { color: #888; font-size: 12px; }
+  .log-type { font-weight: bold; color: #0056b3; margin-left: 6px; }
+  .log-detail { margin-top: 4px; color: #333; word-break: break-all; }
 
   @media (max-width: 700px) {
     body { padding: 8px; }
@@ -142,14 +218,16 @@
     h2 { font-size: 18px; }
     .panel { gap: 8px; padding: 10px; }
     .panel .field { width: 100%; }
-    .panel .field input { width: 100%; }
+    .panel .field input,
+    .panel .field select { width: 100%; }
     .panel .field .input-row { width: 100%; }
-    .panel .field .input-row input { flex: 1; }
-    .panel .field .input-row select { flex: 0 0 88px; }
+    .panel .field .input-row input { flex: 1; width: auto; }
+    .panel .field .input-row select { flex: 0 0 90px; width: auto; }
     .panel > button { width: 100%; padding: 10px; }
     .toolbar button { flex: 1; padding: 10px 8px; }
-    .save-row button { width: 100%; }
-    .archive-tools button { flex: 1; }
+    .save-row input[type="text"],
+    .save-row input.note-input { width: 100%; flex: 1 1 100%; }
+    .save-row button { flex: 1; }
     table { font-size: 12px; }
     th, td { padding: 5px 6px; }
   }
@@ -161,7 +239,7 @@
 
   <div class="panel">
     <div class="field">
-      <label>最高点位（可选，填了才能用跌幅%模式）</label>
+      <label>最高点位（可选）</label>
       <input id="high" type="number" value="" step="0.001" placeholder="留空则只用点位">
     </div>
     <div class="field">
@@ -206,14 +284,24 @@
       <label>每次买入金额</label>
       <input id="amount" type="number" value="10000" step="100">
     </div>
+    <div class="field checkbox-field">
+      <input id="extendForCurrent" type="checkbox" checked>
+      <label for="extendForCurrent">当前点位超出时自动扩展标尺</label>
+    </div>
     <button onclick="generate()">生成</button>
   </div>
 
   <div id="msg"></div>
 
-  <div class="save-row">
-    <input id="archiveName" type="text" placeholder="给这个存档起个名字（可选）">
-    <button class="secondary" onclick="saveCurrent()">保存为存档</button>
+  <div class="save-box">
+    <div id="saveStatus" class="save-status">当前模式：新建记录</div>
+    <div class="save-row">
+      <input id="archiveName" type="text" placeholder="存档名称（可选，自动生成日期）">
+      <input id="archiveNote" class="note-input" type="text" placeholder="备注（可选，例如：等待跌破2100后执行）">
+      <button class="secondary" onclick="saveAsNewArchive()">保存为新记录</button>
+      <button id="btnUpdateArchive" onclick="updateCurrentArchive()" disabled>更新当前记录</button>
+      <button class="secondary" onclick="resetToNewMode()">退出编辑/转为新建</button>
+    </div>
   </div>
 
   <div class="toolbar">
@@ -226,24 +314,47 @@
   <div id="tableWrap"></div>
 
   <div class="archive-section">
-    <h3>历史存档</h3>
-    <div class="archive-tools">
+    <h3>历史存档（按时间累积）</h3>
+    <div class="archive-top">
+      <input id="archiveSearch" type="text" placeholder="搜索名称 / 备注 / 日期..." oninput="renderArchives()">
       <button class="secondary small" onclick="exportArchives()">导出存档 JSON</button>
       <button class="secondary small" onclick="triggerImport()">导入存档 JSON</button>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importArchives(event)">
     </div>
+    <div id="archiveCount" class="hint" style="margin-bottom:6px;"></div>
     <div id="archiveList"></div>
+  </div>
+</div>
+
+<!-- 修改日志弹窗 -->
+<div id="logModal" class="log-modal" onclick="if(event.target===this) closeLogModal()">
+  <div class="log-content">
+    <div class="log-header">
+      <h3 id="logTitle">修改日志</h3>
+      <button class="secondary small" onclick="closeLogModal()">关闭</button>
+    </div>
+    <div id="logBody" class="log-body"></div>
   </div>
 </div>
 
 <script>
 var lastPoints = [];
 var lastHigh = 0;
+var currentArchiveId = null;
 var STORAGE_KEY = 'buy_scale_archives_v1';
 
 function $(id) { return document.getElementById(id); }
 
+function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+function formatDateTime(d) {
+  d = d || new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' '
+    + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+}
+
 function fmtPrice(p) {
+  if (!isFinite(p)) return '';
   var s = p.toFixed(3);
   s = s.replace(/\.?0+$/, '');
   return s;
@@ -323,6 +434,7 @@ function generate() {
   var actualStartMode = $('actualStartMode').value;
   var stepPct = parseFloat($('stepPct').value);
   var amount = parseFloat($('amount').value);
+  var extendForCurrent = $('extendForCurrent').checked;
 
   if (highRaw !== '' && (!isFinite(high) || high <= 0)) {
     showError('最高点位必须为正数，或留空'); return;
@@ -404,8 +516,7 @@ function generate() {
   lastPoints = points;
   lastHigh = hasHigh ? high : 0;
 
-  var chartTop = Math.max(startLimit, actualStart);
-  drawChart(points, hasHigh ? high : null, startLimit, endLimit, actualStart, chartTop, stepPct, nextPrice, nextDropPct, now);
+  drawChart(points, hasHigh ? high : null, startLimit, endLimit, actualStart, stepPct, nextPrice, nextDropPct, now, extendForCurrent);
   drawTable(points, hasHigh ? high : null);
 
   var msg = $('msg');
@@ -428,14 +539,32 @@ function generate() {
   msg.textContent = text;
 }
 
-function drawChart(points, high, startLimit, endLimit, actualStart, chartTop, stepPct, nextPrice, nextDropPct, now) {
+function drawChart(points, high, startLimit, endLimit, actualStart, stepPct, nextPrice, nextDropPct, now, extendForCurrent) {
   var hasHigh = high !== null && isFinite(high) && high > 0;
+  var hasNow = now !== null && isFinite(now) && now > 0;
+
+  var buyTop = Math.max(startLimit, actualStart);
+  var buyBottom = endLimit;
+  var coreSpan = Math.max(buyTop - buyBottom, 1);
+
+  var minVal = Math.min(startLimit, actualStart, endLimit);
+  var maxVal = Math.max(startLimit, actualStart, endLimit);
+
+  if (hasNow && extendForCurrent) {
+    minVal = Math.min(minVal, now);
+    maxVal = Math.max(maxVal, now);
+  }
+
+  var span = Math.max(maxVal - minVal, coreSpan);
+  var pad = span * 0.08;
+  var chartTop = maxVal + pad;
+  var chartBottom = Math.max(0, minVal - pad);
+
   var width = 1200;
-  var height = 540;
-  var margin = { left: 90, right: 90, top: 140, bottom: 150 };
+  var height = 560;
+  var margin = { left: 90, right: 90, top: 160, bottom: 160 };
   var plotW = width - margin.left - margin.right;
   var axisY = height - margin.bottom;
-  var chartBottom = endLimit;
 
   function xOf(price) {
     return margin.left + (chartTop - price) / (chartTop - chartBottom) * plotW;
@@ -453,39 +582,60 @@ function drawChart(points, high, startLimit, endLimit, actualStart, chartTop, st
   var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">';
   svg += '<rect width="100%" height="100%" fill="#ffffff"/>';
 
+  // 标题
   var title = '买入标尺：';
   if (hasHigh) title += '最高 ' + fmtPrice(high) + ' 点，';
   title += '上限 ' + fmtPrice(startLimit) + ' → 下限 ' + fmtPrice(endLimit) + '，每次相对前值降 ' + stepPct + '%';
-  svg += '<text x="' + (width / 2) + '" y="30" text-anchor="middle" font-size="17" font-weight="bold" fill="#222" font-family="Arial, Microsoft YaHei, sans-serif">' + title + '</text>';
-
+  svg += '<text x="' + (width / 2) + '" y="28" text-anchor="middle" font-size="17" font-weight="bold" fill="#222" font-family="Arial, Microsoft YaHei, sans-serif">' + title + '</text>';
   if (hasHigh) {
-    svg += '<text x="' + (width / 2) + '" y="52" text-anchor="middle" font-size="12" fill="#666" font-family="Arial, Microsoft YaHei, sans-serif">对应最高点跌幅 ' + fmtDrop(startLimit, high) + ' → ' + fmtDrop(endLimit, high) + '</text>';
+    svg += '<text x="' + (width / 2) + '" y="48" text-anchor="middle" font-size="12" fill="#666" font-family="Arial, Microsoft YaHei, sans-serif">对应最高点跌幅 ' + fmtDrop(startLimit, high) + ' → ' + fmtDrop(endLimit, high) + '</text>';
   } else {
-    svg += '<text x="' + (width / 2) + '" y="52" text-anchor="middle" font-size="12" fill="#888" font-family="Arial, Microsoft YaHei, sans-serif">未填写最高点位，仅显示点位</text>';
+    svg += '<text x="' + (width / 2) + '" y="48" text-anchor="middle" font-size="12" fill="#888" font-family="Arial, Microsoft YaHei, sans-serif">未填写最高点位，仅显示点位</text>';
   }
 
-  var xStartLimit = xOf(startLimit);
-  if (startLimit < chartTop - 1e-6) {
-    svg += '<line x1="' + xStartLimit + '" y1="82" x2="' + xStartLimit + '" y2="' + (axisY + 50) + '" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/>';
-    svg += '<text x="' + xStartLimit + '" y="76" text-anchor="middle" font-size="12" font-weight="bold" fill="#c0392b" font-family="Arial, Microsoft YaHei, sans-serif">上限 ' + fmtPrice(startLimit) + (hasHigh ? '（' + fmtDrop(startLimit, high, 1) + '）' : '') + '</text>';
-  } else {
-    var xLeft = margin.left;
-    svg += '<line x1="' + xLeft + '" y1="82" x2="' + xLeft + '" y2="' + (axisY + 50) + '" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/>';
-    svg += '<text x="' + xLeft + '" y="76" text-anchor="start" font-size="12" font-weight="bold" fill="#c0392b" font-family="Arial, Microsoft YaHei, sans-serif">上限 ' + fmtPrice(startLimit) + (hasHigh ? '（' + fmtDrop(startLimit, high, 1) + '）' : '') + '</text>';
-  }
+  // 图例
+  var legendY = 68;
+  var legendX = margin.left;
+  svg += '<rect x="' + legendX + '" y="' + (legendY - 10) + '" width="12" height="12" fill="#cfe8ff" opacity="0.8"/>';
+  svg += '<text x="' + (legendX + 18) + '" y="' + legendY + '" font-size="11" fill="#555">标尺区间</text>';
+  legendX += 80;
+  svg += '<rect x="' + legendX + '" y="' + (legendY - 10) + '" width="12" height="12" fill="#a8d5ff" opacity="0.9"/>';
+  svg += '<text x="' + (legendX + 18) + '" y="' + legendY + '" font-size="11" fill="#555">买入区间</text>';
+  legendX += 80;
+  svg += '<line x1="' + legendX + '" y1="' + (legendY - 4) + '" x2="' + (legendX + 20) + '" y2="' + (legendY - 4) + '" stroke="#c0392b" stroke-width="2" stroke-dasharray="4 3"/>';
+  svg += '<text x="' + (legendX + 26) + '" y="' + legendY + '" font-size="11" fill="#555">上限/下限</text>';
+  legendX += 90;
+  svg += '<line x1="' + legendX + '" y1="' + (legendY - 4) + '" x2="' + (legendX + 20) + '" y2="' + (legendY - 4) + '" stroke="#27ae60" stroke-width="2" stroke-dasharray="4 3"/>';
+  svg += '<text x="' + (legendX + 26) + '" y="' + legendY + '" font-size="11" fill="#555">实际开始</text>';
+  legendX += 90;
+  svg += '<line x1="' + legendX + '" y1="' + (legendY - 4) + '" x2="' + (legendX + 20) + '" y2="' + (legendY - 4) + '" stroke="#e67e22" stroke-width="2" stroke-dasharray="6 4"/>';
+  svg += '<text x="' + (legendX + 26) + '" y="' + legendY + '" font-size="11" fill="#555">当前点位</text>';
 
-  var xRight = width - margin.right;
-  svg += '<line x1="' + xRight + '" y1="82" x2="' + xRight + '" y2="' + (axisY + 50) + '" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/>';
-  svg += '<text x="' + xRight + '" y="76" text-anchor="end" font-size="12" font-weight="bold" fill="#c0392b" font-family="Arial, Microsoft YaHei, sans-serif">下限 ' + fmtPrice(endLimit) + (hasHigh ? '（' + fmtDrop(endLimit, high, 1) + '）' : '') + '</text>';
-
-  if (actualStart > startLimit + 1e-6) {
-    var xActual = xOf(actualStart);
-    svg += '<line x1="' + xActual + '" y1="82" x2="' + xActual + '" y2="' + (axisY + 50) + '" stroke="#27ae60" stroke-width="2" stroke-dasharray="4 3"/>';
-    svg += '<text x="' + xActual + '" y="76" text-anchor="start" font-size="12" font-weight="bold" fill="#27ae60" font-family="Arial, Microsoft YaHei, sans-serif">实际开始 ' + fmtPrice(actualStart) + (hasHigh ? '（' + fmtDrop(actualStart, high, 1) + '）' : '') + '</text>';
-  }
-
+  // 主线
   svg += '<line x1="' + margin.left + '" y1="' + axisY + '" x2="' + (width - margin.right) + '" y2="' + axisY + '" stroke="#333" stroke-width="3"/>';
 
+  // 标尺区间色块：[endLimit, startLimit]
+  var xStartLimit = xOf(startLimit);
+  var xEndLimit = xOf(endLimit);
+  if (xStartLimit > xEndLimit) {
+    svg += '<rect x="' + xEndLimit + '" y="' + (axisY - 5) + '" width="' + (xStartLimit - xEndLimit) + '" height="10" fill="#cfe8ff" opacity="0.7"/>';
+  }
+
+  // 买入区间色块：[endLimit, actualStart]
+  var xActual = xOf(actualStart);
+  if (xActual > xEndLimit) {
+    svg += '<rect x="' + xEndLimit + '" y="' + (axisY - 8) + '" width="' + (xActual - xEndLimit) + '" height="16" fill="#a8d5ff" opacity="0.7"/>';
+  }
+
+  // 未买入区间：上限到实际开始
+  if (actualStart < startLimit - 1e-6) {
+    var xA = xOf(startLimit);
+    var xB = xOf(actualStart);
+    svg += '<rect x="' + xB + '" y="' + (axisY - 4) + '" width="' + (xA - xB) + '" height="8" fill="#cccccc" opacity="0.8"/>';
+    svg += '<text x="' + ((xA + xB) / 2) + '" y="' + (axisY + 56) + '" text-anchor="middle" font-size="11" fill="#777" font-family="Arial, Microsoft YaHei, sans-serif">未买入区间</text>';
+  }
+
+  // 刻度
   ticks.forEach(function(p) {
     var x = xOf(p);
     svg += '<line x1="' + x + '" y1="' + (axisY - 7) + '" x2="' + x + '" y2="' + (axisY + 7) + '" stroke="#333" stroke-width="2"/>';
@@ -495,13 +645,38 @@ function drawChart(points, high, startLimit, endLimit, actualStart, chartTop, st
     }
   });
 
-  if (actualStart < startLimit - 1e-6) {
-    var xA = xOf(startLimit);
-    var xB = xOf(actualStart);
-    svg += '<rect x="' + xA + '" y="' + (axisY - 5) + '" width="' + (xB - xA) + '" height="10" fill="#cccccc" opacity="0.6"/>';
-    svg += '<text x="' + ((xA + xB) / 2) + '" y="' + (axisY + 58) + '" text-anchor="middle" font-size="11" fill="#888" font-family="Arial, Microsoft YaHei, sans-serif">未买入区间</text>';
+  // 上限线
+  svg += '<line x1="' + xStartLimit + '" y1="82" x2="' + xStartLimit + '" y2="' + (axisY + 50) + '" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/>';
+  var startLabel = '上限 ' + fmtPrice(startLimit) + (hasHigh ? '（' + fmtDrop(startLimit, high, 1) + '）' : '');
+  svg += '<text x="' + xStartLimit + '" y="96" text-anchor="middle" font-size="12" font-weight="bold" fill="#c0392b" font-family="Arial, Microsoft YaHei, sans-serif">' + startLabel + '</text>';
+
+  // 下限线
+  svg += '<line x1="' + xEndLimit + '" y1="82" x2="' + xEndLimit + '" y2="' + (axisY + 50) + '" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4"/>';
+  var endLabel = '下限 ' + fmtPrice(endLimit) + (hasHigh ? '（' + fmtDrop(endLimit, high, 1) + '）' : '');
+  svg += '<text x="' + xEndLimit + '" y="96" text-anchor="middle" font-size="12" font-weight="bold" fill="#c0392b" font-family="Arial, Microsoft YaHei, sans-serif">' + endLabel + '</text>';
+
+  // 实际开始线（与上限不同时才画）
+  if (actualStart > startLimit + 1e-6 || actualStart < startLimit - 1e-6) {
+    svg += '<line x1="' + xActual + '" y1="82" x2="' + xActual + '" y2="' + (axisY + 50) + '" stroke="#27ae60" stroke-width="2" stroke-dasharray="4 3"/>';
+    var actualLabel = '实际开始 ' + fmtPrice(actualStart) + (hasHigh ? '（' + fmtDrop(actualStart, high, 1) + '）' : '');
+    svg += '<text x="' + xActual + '" y="116" text-anchor="middle" font-size="12" font-weight="bold" fill="#27ae60" font-family="Arial, Microsoft YaHei, sans-serif">' + actualLabel + '</text>';
   }
 
+  // 当前点位线
+  if (hasNow) {
+    if (now <= chartTop && now >= chartBottom) {
+      var nx = xOf(now);
+      svg += '<line x1="' + nx + '" y1="82" x2="' + nx + '" y2="' + (axisY + 50) + '" stroke="#e67e22" stroke-width="2" stroke-dasharray="6 4"/>';
+      var nowLabel = '当前 ' + fmtPrice(now) + (hasHigh ? '（' + fmtDrop(now, high, 1) + '）' : '');
+      svg += '<text x="' + nx + '" y="136" text-anchor="middle" font-size="12" font-weight="bold" fill="#e67e22" font-family="Arial, Microsoft YaHei, sans-serif">' + nowLabel + '</text>';
+    } else {
+      var outText = '当前 ' + fmtPrice(now) + (hasHigh ? '（' + fmtDrop(now, high) + '）' : '')
+        + (now > chartTop ? ' 高于标尺显示上限（已禁用自动扩展）' : ' 低于标尺显示下限（已禁用自动扩展）');
+      svg += '<text x="' + (width / 2) + '" y="' + (height - 14) + '" text-anchor="middle" font-size="12" fill="#e67e22" font-family="Arial, Microsoft YaHei, sans-serif">' + outText + '</text>';
+    }
+  }
+
+  // 买入点
   var pointY = axisY - 70;
   points.forEach(function(pt) {
     var x = xOf(pt.price);
@@ -514,18 +689,7 @@ function drawChart(points, high, startLimit, endLimit, actualStart, chartTop, st
     }
   });
 
-  if (now !== null && isFinite(now) && now > 0) {
-    if (now <= chartTop && now >= chartBottom) {
-      var nx = xOf(now);
-      svg += '<line x1="' + nx + '" y1="92" x2="' + nx + '" y2="' + (axisY + 50) + '" stroke="#e67e22" stroke-width="2" stroke-dasharray="6 4"/>';
-      svg += '<text x="' + nx + '" y="' + (axisY + 72) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="#e67e22" font-family="Arial, Microsoft YaHei, sans-serif">当前 ' + fmtPrice(now) + (hasHigh ? '（' + fmtDrop(now, high, 1) + '）' : '') + '</text>';
-    } else if (now > chartTop) {
-      svg += '<text x="' + (width / 2) + '" y="' + (height - 14) + '" text-anchor="middle" font-size="12" fill="#e67e22" font-family="Arial, Microsoft YaHei, sans-serif">当前 ' + fmtPrice(now) + ' 点高于标尺范围' + (hasHigh ? '（' + fmtDrop(now, high) + '）' : '') + '</text>';
-    } else {
-      svg += '<text x="' + (width / 2) + '" y="' + (height - 14) + '" text-anchor="middle" font-size="12" fill="#e67e22" font-family="Arial, Microsoft YaHei, sans-serif">当前 ' + fmtPrice(now) + ' 点低于下限 ' + fmtPrice(endLimit) + (hasHigh ? '（' + fmtDrop(now, high) + '）' : '') + '</text>';
-    }
-  }
-
+  // 下一笔提示
   if (nextPrice < endLimit) {
     var nextText = '下一笔约 ' + fmtPrice(nextPrice);
     if (hasHigh) nextText += '（' + fmtDrop(nextPrice, high) + '）';
@@ -681,14 +845,15 @@ function downloadPNG() {
   img.src = url;
 }
 
-// ---------- 存档功能 ----------
+// ---------- 存档与日志 ----------
 
 function getArchives() {
   try {
     var raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     var list = JSON.parse(raw);
-    return Array.isArray(list) ? list : [];
+    if (!Array.isArray(list)) return [];
+    return list.map(normalizeArchive);
   } catch (e) {
     return [];
   }
@@ -702,6 +867,19 @@ function saveArchives(list) {
     alert('保存失败：' + e.message);
     return false;
   }
+}
+
+function normalizeArchive(a) {
+  var nowStr = formatDateTime();
+  return {
+    id: a.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+    name: a.name || '未命名存档',
+    note: a.note || '',
+    createdAt: a.createdAt || a.time || nowStr,
+    updatedAt: a.updatedAt || a.time || nowStr,
+    config: a.config || {},
+    logs: Array.isArray(a.logs) ? a.logs : (a.time ? [{ time: a.time, type: '历史记录', detail: '旧版存档迁移' }] : [])
+  };
 }
 
 function escapeHtml(s) {
@@ -721,11 +899,13 @@ function getCurrentConfig() {
     actualStartValue: $('actualStartValue').value,
     actualStartMode: $('actualStartMode').value,
     stepPct: $('stepPct').value,
-    amount: $('amount').value
+    amount: $('amount').value,
+    extendForCurrent: $('extendForCurrent').checked
   };
 }
 
 function applyConfig(c) {
+  c = c || {};
   $('high').value = c.high || '';
   $('current').value = c.current || '';
   $('startValue').value = c.startValue || '';
@@ -734,67 +914,262 @@ function applyConfig(c) {
   $('endMode').value = c.endMode || 'point';
   $('actualStartValue').value = c.actualStartValue || '';
   $('actualStartMode').value = c.actualStartMode || 'point';
-  $('stepPct').value = c.stepPct || '';
-  $('amount').value = c.amount || '';
+  $('stepPct').value = c.stepPct || '10';
+  $('amount').value = c.amount || '10000';
+  $('extendForCurrent').checked = c.extendForCurrent !== undefined ? !!c.extendForCurrent : true;
   updateModeAvailability();
   generate();
 }
 
-function saveCurrent() {
-  var nameInput = $('archiveName');
-  var name = nameInput.value.trim();
-  if (!name) {
-    name = '存档 ' + new Date().toLocaleString();
+var CONFIG_LABELS = {
+  high: '最高点位',
+  current: '当前点位',
+  startValue: '标尺上限值',
+  startMode: '标尺上限模式',
+  endValue: '标尺下限值',
+  endMode: '标尺下限模式',
+  actualStartValue: '实际开始值',
+  actualStartMode: '实际开始模式',
+  stepPct: '每次降幅%',
+  amount: '每次买入金额',
+  extendForCurrent: '自动扩展标尺'
+};
+
+function diffConfig(oldC, newC) {
+  oldC = oldC || {};
+  newC = newC || {};
+  var keys = Object.keys(CONFIG_LABELS);
+  var changes = [];
+  keys.forEach(function(k) {
+    var ov = oldC[k];
+    var nv = newC[k];
+    if (ov === undefined) ov = '';
+    if (nv === undefined) nv = '';
+    if (k === 'extendForCurrent') {
+      ov = !!oldC[k];
+      nv = !!newC[k];
+    }
+    if (String(ov) !== String(nv)) {
+      var label = CONFIG_LABELS[k];
+      if (k === 'extendForCurrent') {
+        changes.push(label + ': ' + (ov ? '开' : '关') + ' → ' + (nv ? '开' : '关'));
+      } else if (k.endsWith('Mode')) {
+        changes.push(label + ': ' + (ov === 'drop' ? '跌幅%' : '点位') + ' → ' + (nv === 'drop' ? '跌幅%' : '点位'));
+      } else {
+        changes.push(label + ': ' + (ov === '' ? '空' : ov) + ' → ' + (nv === '' ? '空' : nv));
+      }
+    }
+  });
+  return changes;
+}
+
+function updateSaveStatusUI() {
+  var statusEl = $('saveStatus');
+  var btnUpdate = $('btnUpdateArchive');
+  if (currentArchiveId) {
+    var archives = getArchives();
+    var item = archives.find(function(a) { return a.id === currentArchiveId; });
+    if (item) {
+      statusEl.textContent = '当前模式：正在编辑存档「' + item.name + '」（修改后点“更新当前记录”会覆盖原记录并写日志）';
+      statusEl.className = 'save-status editing';
+      btnUpdate.disabled = false;
+      return;
+    }
+    currentArchiveId = null;
   }
+  statusEl.textContent = '当前模式：新建记录（点“保存为新记录”会新增一条，不会覆盖旧记录）';
+  statusEl.className = 'save-status';
+  btnUpdate.disabled = true;
+}
+
+function saveAsNewArchive() {
+  var nameInput = $('archiveName');
+  var noteInput = $('archiveNote');
+  var name = nameInput.value.trim();
+  var nowStr = formatDateTime();
+  if (!name) {
+    name = '存档 ' + nowStr;
+  }
+  var note = noteInput.value.trim();
   var config = getCurrentConfig();
   var archives = getArchives();
   var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  archives.unshift({
+  var newItem = {
     id: id,
     name: name,
-    time: new Date().toLocaleString(),
-    config: config
-  });
+    note: note,
+    createdAt: nowStr,
+    updatedAt: nowStr,
+    config: config,
+    logs: [{
+      time: nowStr,
+      type: '新建',
+      detail: '创建记录' + (note ? '，备注：' + note : '')
+    }]
+  };
+  archives.unshift(newItem);
   if (saveArchives(archives)) {
     nameInput.value = '';
+    noteInput.value = '';
+    currentArchiveId = null;
+    updateSaveStatusUI();
     renderArchives();
-    alert('已保存：' + name);
+    alert('已保存为新记录：' + name);
+  }
+}
+
+function updateCurrentArchive() {
+  if (!currentArchiveId) {
+    alert('当前没有正在编辑的记录，请先在历史存档里点“编辑”，或点“保存为新记录”。');
+    return;
+  }
+  var archives = getArchives();
+  var idx = -1;
+  for (var i = 0; i < archives.length; i++) {
+    if (archives[i].id === currentArchiveId) { idx = i; break; }
+  }
+  if (idx === -1) {
+    alert('找不到当前记录，可能已被删除。');
+    resetToNewMode();
+    return;
+  }
+  var oldItem = archives[idx];
+  var newConfig = getCurrentConfig();
+  var newName = $('archiveName').value.trim() || oldItem.name;
+  var newNote = $('archiveNote').value.trim();
+  var nowStr = formatDateTime();
+
+  var changes = diffConfig(oldItem.config, newConfig);
+  if (newName !== oldItem.name) {
+    changes.push('存档名称: ' + oldItem.name + ' → ' + newName);
+  }
+  if (newNote !== (oldItem.note || '')) {
+    changes.push('备注: ' + (oldItem.note || '空') + ' → ' + (newNote || '空'));
+  }
+
+  oldItem.name = newName;
+  oldItem.note = newNote;
+  oldItem.config = newConfig;
+  oldItem.updatedAt = nowStr;
+  if (!Array.isArray(oldItem.logs)) oldItem.logs = [];
+  oldItem.logs.push({
+    time: nowStr,
+    type: '修改',
+    detail: changes.length ? changes.join('；') : '保存更新（参数未变化）'
+  });
+
+  archives[idx] = oldItem;
+  if (saveArchives(archives)) {
+    renderArchives();
+    updateSaveStatusUI();
+    alert('已更新当前记录：' + newName + '\n已记录修改日志。');
   }
 }
 
 function loadArchive(id) {
   var archives = getArchives();
-  var item = null;
-  for (var i = 0; i < archives.length; i++) {
-    if (archives[i].id === id) { item = archives[i]; break; }
-  }
+  var item = archives.find(function(a) { return a.id === id; });
   if (!item) return;
+  currentArchiveId = item.id;
+  $('archiveName').value = item.name || '';
+  $('archiveNote').value = item.note || '';
   applyConfig(item.config || {});
+  updateSaveStatusUI();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetToNewMode() {
+  currentArchiveId = null;
+  $('archiveName').value = '';
+  $('archiveNote').value = '';
+  updateSaveStatusUI();
+}
+
+function duplicateArchive(id) {
+  var archives = getArchives();
+  var item = archives.find(function(a) { return a.id === id; });
+  if (!item) return;
+  currentArchiveId = null;
+  $('archiveName').value = (item.name || '存档') + ' - 副本';
+  $('archiveNote').value = item.note || '';
+  applyConfig(item.config || {});
+  updateSaveStatusUI();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function deleteArchive(id) {
-  if (!confirm('确定删除这个存档？')) return;
+  if (!confirm('确定删除这个存档？删除后无法恢复。')) return;
   var archives = getArchives().filter(function(a) { return a.id !== id; });
   saveArchives(archives);
+  if (currentArchiveId === id) {
+    resetToNewMode();
+  }
   renderArchives();
+}
+
+function showLogs(id) {
+  var archives = getArchives();
+  var item = archives.find(function(a) { return a.id === id; });
+  if (!item) return;
+  $('logTitle').textContent = '修改日志 - ' + item.name;
+  var html = '';
+  var logs = Array.isArray(item.logs) ? item.logs.slice().reverse() : [];
+  if (!logs.length) {
+    html = '<div class="hint">暂无日志</div>';
+  } else {
+    logs.forEach(function(log) {
+      html += '<div class="log-item">';
+      html += '<div><span class="log-time">' + escapeHtml(log.time || '') + '</span><span class="log-type">[' + escapeHtml(log.type || '记录') + ']</span></div>';
+      html += '<div class="log-detail">' + escapeHtml(log.detail || '') + '</div>';
+      html += '</div>';
+    });
+  }
+  $('logBody').innerHTML = html;
+  $('logModal').classList.add('show');
+}
+
+function closeLogModal() {
+  $('logModal').classList.remove('show');
 }
 
 function renderArchives() {
   var archives = getArchives();
+  var keyword = ($('archiveSearch').value || '').trim().toLowerCase();
+  var filtered = archives.filter(function(a) {
+    if (!keyword) return true;
+    return (a.name + ' ' + a.note + ' ' + a.createdAt + ' ' + a.updatedAt).toLowerCase().indexOf(keyword) !== -1;
+  });
+
+  $('archiveCount').textContent = '共 ' + archives.length + ' 条记录' + (keyword ? '，筛选出 ' + filtered.length + ' 条' : '');
+
   var wrap = $('archiveList');
-  if (!archives.length) {
+  if (!filtered.length) {
     wrap.innerHTML = '<div class="hint">暂无存档</div>';
     return;
   }
-  var html = '<table><thead><tr><th>名称</th><th>时间</th><th>操作</th></tr></thead><tbody>';
-  archives.forEach(function(a) {
-    html += '<tr>';
-    html += '<td>' + escapeHtml(a.name) + '</td>';
-    html += '<td>' + escapeHtml(a.time) + '</td>';
+  var html = '<table><thead><tr>';
+  html += '<th>名称</th>';
+  html += '<th>备注</th>';
+  html += '<th>创建日期</th>';
+  html += '<th>最后修改</th>';
+  html += '<th>日志</th>';
+  html += '<th>操作</th>';
+  html += '</tr></thead><tbody>';
+
+  filtered.forEach(function(a) {
+    var logCount = Array.isArray(a.logs) ? a.logs.length : 0;
+    var isCurrent = a.id === currentArchiveId;
+    html += '<tr' + (isCurrent ? ' style="background:#fff8e1;"' : '') + '>';
+    html += '<td>' + escapeHtml(a.name) + (isCurrent ? ' <span style="color:#d35400;font-size:11px;">[编辑中]</span>' : '') + '</td>';
+    html += '<td class="note-cell">' + (a.note ? escapeHtml(a.note) : '<span class="hint">—</span>') + '</td>';
+    html += '<td>' + escapeHtml(a.createdAt) + '</td>';
+    html += '<td>' + escapeHtml(a.updatedAt) + '</td>';
+    html += '<td>' + logCount + '</td>';
     html += '<td>';
-    html += '<button class="secondary small" onclick="loadArchive(\'' + a.id + '\')">查看</button> ';
-    html += '<button class="secondary small" onclick="deleteArchive(\'' + a.id + '\')">删除</button>';
+    html += '<button class="secondary small" onclick="loadArchive(\'' + a.id + '\')">编辑</button> ';
+    html += '<button class="secondary small" onclick="showLogs(\'' + a.id + '\')">日志</button> ';
+    html += '<button class="secondary small" onclick="duplicateArchive(\'' + a.id + '\')">复制</button> ';
+    html += '<button class="danger small" onclick="deleteArchive(\'' + a.id + '\')">删除</button>';
     html += '</td>';
     html += '</tr>';
   });
@@ -809,8 +1184,8 @@ function exportArchives() {
     return;
   }
   var payload = {
-    version: 1,
-    exportedAt: new Date().toISOString(),
+    version: 2,
+    exportedAt: formatDateTime(),
     archives: archives
   };
   var json = JSON.stringify(payload, null, 2);
@@ -840,34 +1215,25 @@ function importArchives(event) {
         throw new Error('文件格式不正确');
       }
 
-      var cleaned = [];
-      imported.forEach(function(item) {
-        if (item && item.config) {
-          cleaned.push({
-            id: item.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
-            name: item.name || '导入存档',
-            time: item.time || new Date().toLocaleString(),
-            config: item.config
-          });
-        }
-      });
-
-      if (!cleaned.length) {
-        throw new Error('没有可导入的存档');
-      }
+      var cleaned = imported.map(normalizeArchive);
+      if (!cleaned.length) throw new Error('没有可导入的存档');
 
       var existing = getArchives();
       var map = {};
       existing.forEach(function(a) { map[a.id] = a; });
-      cleaned.forEach(function(a) { map[a.id] = a; });
+      cleaned.forEach(function(a) {
+        if (!map[a.id] || String(a.updatedAt) > String(map[a.id].updatedAt)) {
+          map[a.id] = a;
+        }
+      });
       var merged = Object.keys(map).map(function(k) { return map[k]; });
       merged.sort(function(a, b) {
-        return String(b.time).localeCompare(String(a.time));
+        return String(b.updatedAt).localeCompare(String(a.updatedAt));
       });
 
       if (saveArchives(merged)) {
         renderArchives();
-        alert('已导入 ' + cleaned.length + ' 个存档');
+        alert('已导入/合并 ' + cleaned.length + ' 个存档');
       }
     } catch (err) {
       alert('导入失败：' + err.message);
@@ -905,6 +1271,7 @@ setupModeSwitch('endValue', 'endMode');
 setupModeSwitch('actualStartValue', 'actualStartMode');
 
 updateModeAvailability();
+updateSaveStatusUI();
 renderArchives();
 generate();
 </script>
